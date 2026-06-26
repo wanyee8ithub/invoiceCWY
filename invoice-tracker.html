@@ -1,0 +1,688 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>账单管理系统</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #ffffff; --bg2: #f5f5f4; --bg3: #eeecea;
+  --text: #1a1a18; --text2: #5f5e5a; --text3: #888780;
+  --border: rgba(0,0,0,0.12); --border2: rgba(0,0,0,0.22);
+  --warn-bg: #faeeda; --warn-text: #854f0b;
+  --info-bg: #e6f1fb; --info-text: #185fa5;
+  --ok-bg: #eaf3de; --ok-text: #3b6d11;
+  --danger-text: #a32d2d; --danger-border: rgba(163,45,45,0.3);
+  --purple-bg: #eeedfe; --purple-text: #3c3489;
+  --teal-bg: #e1f5ee; --teal-text: #0f6e56;
+  --coral-bg: #faece7; --coral-text: #993c1d;
+  --pink-bg: #fbeaf0; --pink-text: #72243e;
+  --r: 8px; --rl: 12px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1c; --bg2: #2a2a28; --bg3: #333331;
+    --text: #f0eeea; --text2: #b4b2a9; --text3: #888780;
+    --border: rgba(255,255,255,0.1); --border2: rgba(255,255,255,0.2);
+    --warn-bg: #412402; --warn-text: #fac775;
+    --info-bg: #042c53; --info-text: #85b7eb;
+    --ok-bg: #173404; --ok-text: #97c459;
+    --danger-text: #f09595; --danger-border: rgba(240,149,149,0.3);
+    --purple-bg: #26215c; --purple-text: #cecbf6;
+    --teal-bg: #04342c; --teal-text: #5dcaa5;
+    --coral-bg: #4a1b0c; --coral-text: #f0997b;
+    --pink-bg: #4b1528; --pink-text: #ed93b1;
+  }
+}
+body { background: var(--bg3); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; min-height: 100vh; }
+.container { max-width: 780px; margin: 0 auto; padding: 1.5rem 1rem 3rem; }
+h1 { font-size: 20px; font-weight: 500; margin-bottom: 2px; }
+.subtitle { font-size: 13px; color: var(--text3); margin-bottom: 1.5rem; }
+.tabs { display: flex; gap: 4px; margin-bottom: 1.5rem; border-bottom: 0.5px solid var(--border); }
+.tab { padding: 8px 16px; font-size: 13px; border: none; background: transparent; color: var(--text2); cursor: pointer; border-bottom: 2px solid transparent; margin-bottom: -0.5px; font-family: inherit; }
+.tab.active { color: var(--text); border-bottom-color: var(--text); font-weight: 500; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 1.25rem; margin-bottom: 1rem; }
+.card-title { font-size: 14px; font-weight: 500; margin-bottom: 1rem; }
+.sum-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.metric { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--r); padding: 14px; }
+.metric-label { font-size: 12px; color: var(--text2); margin-bottom: 4px; }
+.metric-value { font-size: 17px; font-weight: 500; }
+.metric-count { font-size: 11px; color: var(--text3); margin-top: 3px; }
+.v-warn { color: var(--warn-text); }
+.v-info { color: var(--info-text); }
+.v-ok { color: var(--ok-text); }
+.contact-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+.contact-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 14px 16px; }
+.contact-name { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+.contact-amount { font-size: 20px; font-weight: 500; }
+.contact-count { font-size: 11px; color: var(--text3); margin-top: 2px; }
+.contact-companies { font-size: 11px; color: var(--text2); margin-top: 6px; line-height: 1.6; }
+.issuer-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1rem; }
+.issuer-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 14px 16px; }
+.issuer-name { font-size: 13px; font-weight: 500; margin-bottom: 8px; }
+.issuer-row { display: flex; justify-content: space-between; font-size: 12px; padding: 3px 0; border-bottom: 0.5px solid var(--border); }
+.issuer-row:last-child { border-bottom: none; }
+.issuer-row-label { color: var(--text2); }
+.issuer-total { display: flex; justify-content: space-between; font-size: 13px; font-weight: 500; margin-top: 8px; padding-top: 8px; border-top: 0.5px solid var(--border2); }
+.step-label { font-size: 12px; color: var(--text2); margin-bottom: 8px; font-weight: 500; }
+.issuer-tab-row { display: flex; gap: 8px; }
+.issuer-tab { flex: 1; padding: 10px; border: 0.5px solid var(--border2); border-radius: var(--r); background: transparent; color: var(--text); font-size: 14px; font-weight: 500; font-family: inherit; cursor: pointer; transition: all 0.12s; }
+.issuer-tab:hover { background: var(--bg2); }
+.issuer-tab.active-ca { background: var(--purple-bg); border-color: var(--purple-text); color: var(--purple-text); }
+.issuer-tab.active-boaal { background: var(--teal-bg); border-color: var(--teal-text); color: var(--teal-text); }
+.issuer-tab.active-boam { background: var(--coral-bg); border-color: var(--coral-text); color: var(--coral-text); }
+.step-divider { border: none; border-top: 0.5px solid var(--border); margin: 1rem 0; }
+.client-btn-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.client-btn { padding: 7px 14px; border: 0.5px solid var(--border2); border-radius: var(--r); background: transparent; color: var(--text); font-size: 13px; font-family: inherit; cursor: pointer; transition: all 0.12s; }
+.client-btn:hover { background: var(--bg2); }
+.client-btn.selected-ca { background: var(--purple-bg); border-color: var(--purple-text); color: var(--purple-text); font-weight: 500; }
+.client-btn.selected-boaal { background: var(--teal-bg); border-color: var(--teal-text); color: var(--teal-text); font-weight: 500; }
+.client-btn.selected-boam { background: var(--coral-bg); border-color: var(--coral-text); color: var(--coral-text); font-weight: 500; }
+.contact-info-bar { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--text2); }
+.contact-info-bar strong { color: var(--text); }
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.form-group { display: flex; flex-direction: column; gap: 4px; }
+.form-label { font-size: 12px; color: var(--text2); }
+input, select { width: 100%; padding: 7px 10px; border: 0.5px solid var(--border2); border-radius: var(--r); background: var(--bg2); color: var(--text); font-size: 13px; font-family: inherit; outline: none; }
+input:focus { border-color: var(--info-text); }
+.btn { display: inline-flex; align-items: center; gap: 5px; padding: 7px 14px; border: 0.5px solid var(--border2); border-radius: var(--r); background: transparent; color: var(--text); font-size: 13px; font-family: inherit; cursor: pointer; }
+.btn:hover { background: var(--bg2); }
+.btn-info { border-color: var(--info-text); color: var(--info-text); }
+.btn-info:hover { background: var(--info-bg); }
+.btn-ok { border-color: var(--ok-text); color: var(--ok-text); }
+.btn-ok:hover { background: var(--ok-bg); }
+.btn-danger { border-color: var(--danger-border); color: var(--danger-text); }
+.btn-danger:hover { background: rgba(163,45,45,0.08); }
+.btn-block { width: 100%; justify-content: center; margin-top: 12px; }
+.filter-row { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.filter-btn { font-size: 12px; padding: 4px 12px; border: 0.5px solid var(--border); border-radius: 20px; background: transparent; color: var(--text2); cursor: pointer; font-family: inherit; }
+.filter-btn.active { border-color: var(--border2); background: var(--bg2); color: var(--text); font-weight: 500; }
+.section-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+.inv-list { display: flex; flex-direction: column; gap: 8px; }
+.inv-card { background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); padding: 12px 16px; display: flex; align-items: flex-start; gap: 12px; }
+.inv-card:hover { border-color: var(--border2); }
+.inv-main { flex: 1; min-width: 0; }
+.inv-id { font-size: 13px; font-weight: 500; }
+.inv-meta { font-size: 11px; color: var(--text2); margin-top: 3px; }
+.inv-tag { display: inline-block; font-size: 10px; padding: 1px 7px; border-radius: 10px; margin-right: 4px; font-weight: 500; }
+.tag-ca { background: var(--purple-bg); color: var(--purple-text); }
+.tag-boaal { background: var(--teal-bg); color: var(--teal-text); }
+.tag-boam { background: var(--coral-bg); color: var(--coral-text); }
+.tag-cj { background: var(--warn-bg); color: var(--warn-text); }
+.tag-jet { background: var(--info-bg); color: var(--info-text); }
+.tag-ks { background: var(--ok-bg); color: var(--ok-text); }
+.tag-facelab { background: var(--pink-bg); color: var(--pink-text); }
+.inv-extra { font-size: 11px; margin-top: 3px; }
+.inv-extra.r { color: var(--info-text); }
+.inv-extra.c { color: var(--ok-text); }
+.inv-right { display: flex; flex-direction: column; align-items: flex-end; gap: 7px; flex-shrink: 0; }
+.inv-amount { font-size: 15px; font-weight: 500; }
+.badge { font-size: 11px; padding: 3px 9px; border-radius: 20px; white-space: nowrap; font-weight: 500; }
+.b-pending { background: var(--warn-bg); color: var(--warn-text); }
+.b-received { background: var(--info-bg); color: var(--info-text); }
+.b-done { background: var(--ok-bg); color: var(--ok-text); }
+.inv-actions { display: flex; gap: 5px; }
+.empty { text-align: center; padding: 2rem; color: var(--text3); font-size: 13px; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--rl); }
+.toggle-btn { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border: 0.5px solid var(--border2); border-radius: var(--r); background: transparent; color: var(--text); font-size: 13px; font-family: inherit; cursor: pointer; margin-bottom: 1rem; }
+.toggle-btn:hover { background: var(--bg2); }
+.month-header { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 2px 6px; margin-top: 12px; border-bottom: 0.5px solid var(--border2); }
+.month-header span:first-child { font-size: 13px; font-weight: 600; color: var(--text); }
+.month-sum { font-size: 11px; color: var(--text3); }
+.inv-client { font-size: 12px; font-weight: 700; color: var(--text); margin-bottom: 2px; letter-spacing: 0.01em; }
+.inv-facelab { border-left: 3px solid var(--pink-text); }
+.backup-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; background: var(--bg); border: 0.5px solid var(--border); border-radius: var(--r); padding: 10px 14px; margin-bottom: 1.2rem; font-size: 12px; color: var(--text2); }
+.backup-bar span { flex: 1; }
+.backup-toast { font-size: 12px; color: var(--ok-text); margin-left: 4px; opacity: 0; transition: opacity 0.3s; }
+.backup-toast.show { opacity: 1; }
+.overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: center; justify-content: center; }
+.overlay.open { display: flex; }
+.modal { background: var(--bg); border-radius: var(--rl); padding: 1.5rem; width: min(400px, 90vw); }
+.modal-title { font-size: 15px; font-weight: 500; margin-bottom: 1rem; }
+.modal-actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 1rem; }
+@media (max-width: 520px) {
+  .sum-grid, .issuer-grid { grid-template-columns: 1fr 1fr; }
+  .issuer-grid .issuer-card:last-child { grid-column: 1 / -1; }
+  .contact-grid { grid-template-columns: 1fr 1fr; }
+  .form-grid { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>📋 账单管理系统</h1>
+  <p class="subtitle">Invoice 追踪 · 现金安排 · 公司报告</p>
+
+  <div class="backup-bar">
+    <span>💾 数据备份</span>
+    <button class="btn btn-ok" onclick="exportData()">⬇ 导出备份</button>
+    <label class="btn" style="cursor:pointer">⬆ 导入备份
+      <input type="file" accept=".json" style="display:none" onchange="importData(event)">
+    </label>
+    <span class="backup-toast" id="backup-toast"></span>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('overview')">总览</button>
+    <button class="tab" onclick="switchTab('invoices')">Invoice 列表</button>
+    <button class="tab" onclick="switchTab('report')">老板报告</button>
+  </div>
+
+  <div class="tab-panel active" id="tab-overview">
+    <div class="sum-grid" id="sum-main"></div>
+    <div class="card-title" style="margin-bottom:10px">💰 待还现金 — 按对接人</div>
+    <div class="contact-grid" id="contact-cash"></div>
+    <div class="card-title" style="margin-bottom:10px;margin-top:4px">⏳ 待收款 — 按对接人</div>
+    <div class="contact-grid" id="contact-pending"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-invoices">
+    <button class="toggle-btn" onclick="toggleForm()" id="toggle-btn">＋ 新增 Invoice</button>
+    <div class="card" id="form-card" style="display:none">
+      <div class="card-title">新增 Invoice</div>
+      <div class="step-label">① 选发票公司</div>
+      <div class="issuer-tab-row">
+        <button class="issuer-tab" id="itab-CA" onclick="selectIssuer('CA')">CA</button>
+        <button class="issuer-tab" id="itab-BOAAL" onclick="selectIssuer('BOAAL')">BOAAL</button>
+        <button class="issuer-tab" id="itab-BOAM" onclick="selectIssuer('BOAM')">BOAM</button>
+      </div>
+      <div id="form-step2" style="display:none">
+        <hr class="step-divider">
+        <div class="step-label">② 选客户公司</div>
+        <div class="client-btn-row" id="client-btns"></div>
+        <div class="contact-info-bar" id="contact-info-bar" style="display:none">
+          对接人：<strong id="contact-info-name"></strong>
+        </div>
+      </div>
+      <div id="form-step3" style="display:none">
+        <hr class="step-divider">
+        <div class="step-label">③ 填写资料</div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label class="form-label">Invoice 编号 *</label>
+            <input type="text" id="f-id" placeholder="INV-2025-001">
+          </div>
+          <div class="form-group">
+            <label class="form-label">金额 (RM) *</label>
+            <input type="number" id="f-amount" placeholder="0.00" step="0.01" min="0">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Invoice 日期 *</label>
+            <input type="date" id="f-date">
+          </div>
+          <div class="form-group">
+            <label class="form-label">备注（可不填）</label>
+            <input type="text" id="f-note" placeholder="备注...">
+          </div>
+        </div>
+        <button class="btn btn-info btn-block" onclick="addInvoice()">＋ 新增</button>
+      </div>
+    </div>
+    <div class="filter-row" id="filter-status"></div>
+    <div class="filter-row" id="filter-contact"></div>
+    <div class="section-label" id="list-label"></div>
+    <div class="inv-list" id="inv-list"></div>
+  </div>
+
+  <div class="tab-panel" id="tab-report">
+    <div class="card-title" style="margin-bottom:10px">📊 发票公司汇总（待还现金）</div>
+    <div class="issuer-grid" id="issuer-cash"></div>
+    <div class="card-title" style="margin-bottom:10px;margin-top:1rem">📊 发票公司汇总（待收款）</div>
+    <div class="issuer-grid" id="issuer-pending"></div>
+    <div class="card-title" style="margin-bottom:10px;margin-top:1rem">📊 发票公司汇总（已完成）</div>
+    <div class="issuer-grid" id="issuer-done"></div>
+  </div>
+</div>
+
+<!-- Date modal -->
+<div class="overlay" id="modal">
+  <div class="modal">
+    <div class="modal-title" id="modal-title">确认日期</div>
+    <div class="form-group">
+      <label class="form-label" id="modal-label">日期</label>
+      <input type="date" id="modal-date">
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeModal()">取消</button>
+      <button class="btn btn-info" id="modal-confirm-btn">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- Edit modal -->
+<div class="overlay" id="edit-modal">
+  <div class="modal" style="width:min(480px,93vw)">
+    <div class="modal-title">✏️ 编辑 Invoice</div>
+    <div style="display:flex;flex-direction:column;gap:10px">
+      <div class="form-group">
+        <label class="form-label">Invoice 编号</label>
+        <input type="text" id="e-id">
+      </div>
+      <div class="form-grid" style="gap:10px">
+        <div class="form-group">
+          <label class="form-label">金额 (RM)</label>
+          <input type="number" id="e-amount" step="0.01" min="0">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Invoice 日期</label>
+          <input type="date" id="e-date">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">备注</label>
+        <input type="text" id="e-note" placeholder="备注...">
+      </div>
+      <div style="border-top:0.5px solid var(--border);padding-top:10px;margin-top:2px">
+        <div style="font-size:12px;color:var(--text2);margin-bottom:8px">日期记录（可修改或清空）</div>
+        <div class="form-grid" style="gap:10px">
+          <div class="form-group">
+            <label class="form-label">收款日期</label>
+            <input type="date" id="e-received">
+          </div>
+          <div class="form-group">
+            <label class="form-label">还现金日期</label>
+            <input type="date" id="e-cash">
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button class="btn" onclick="closeEditModal()">取消</button>
+      <button class="btn btn-info" onclick="saveEdit()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const CONTACTS = {
+  CJ:      ['I Cats Ku','HLF','MDL','TLY','MDA','Dodo Pets','Classic Journal'],
+  Jet:     ['Maincell','RMS','Jovan','Ofirst'],
+  KS:      ['Harapan','Nexus','Demet'],
+  Facelab: ['Facelab'],
+};
+const ISSUERS = {
+  CA:    ['MDL','MDA','TLY','Dodo Pets','Demet','Facelab'],
+  BOAAL: ['HLF','Jovan','Ofirst','Harapan'],
+  BOAM:  ['RMS','Maincell','I Cats Ku','Classic Journal','Nexus'],
+};
+const CLIENT_MAP = {};
+Object.entries(CONTACTS).forEach(function(e) {
+  var c = e[0], arr = e[1];
+  arr.forEach(function(cl) {
+    if (!CLIENT_MAP[cl]) CLIENT_MAP[cl] = {};
+    CLIENT_MAP[cl].contact = c;
+  });
+});
+Object.entries(ISSUERS).forEach(function(e) {
+  var iss = e[0], arr = e[1];
+  arr.forEach(function(cl) {
+    if (!CLIENT_MAP[cl]) CLIENT_MAP[cl] = {};
+    CLIENT_MAP[cl].issuer = iss;
+  });
+});
+
+var CONTACT_COLORS = { CJ:'tag-cj', Jet:'tag-jet', KS:'tag-ks', Facelab:'tag-facelab' };
+var ISSUER_COLORS  = { CA:'tag-ca', BOAAL:'tag-boaal', BOAM:'tag-boam' };
+var ISSUER_ACTIVE  = { CA:'active-ca', BOAAL:'active-boaal', BOAM:'active-boam' };
+var CLIENT_SELECTED= { CA:'selected-ca', BOAAL:'selected-boaal', BOAM:'selected-boam' };
+var STATUS_FILTERS  = ['全部','待付款','待还现金','已完成'];
+var CONTACT_FILTERS = ['全部对接人','CJ','Jet','KS','Facelab'];
+
+var STORAGE_KEY = 'invoice_tracker_v2';
+var invoices = [];
+try { invoices = JSON.parse(localStorage.getItem(STORAGE_KEY)) || []; } catch(e) {}
+
+var activeStatus  = '全部';
+var activeContact = '全部对接人';
+var activeTab     = 'overview';
+var formIssuer    = '';
+var formClient    = '';
+var modalCallback = null;
+
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(invoices)); }
+function today() { return new Date().toISOString().split('T')[0]; }
+function fmt(n) { return 'RM ' + Number(n).toLocaleString('en-MY', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function sumArr(arr) { return arr.reduce(function(a,b){ return a + Number(b.amount); }, 0); }
+function tag(cls, lbl) { return '<span class="inv-tag ' + cls + '">' + lbl + '</span>'; }
+function badge(s) {
+  if (s === 'pending')  return '<span class="badge b-pending">⏳ 待付款</span>';
+  if (s === 'received') return '<span class="badge b-received">💰 待还现金</span>';
+  return '<span class="badge b-done">✅ 已完成</span>';
+}
+
+// ── Modal ─────────────────────────────────────────────────────────────────────
+document.getElementById('modal-confirm-btn').addEventListener('click', function() {
+  var d = document.getElementById('modal-date').value;
+  if (!d) { alert('请选择日期'); return; }
+  closeModal();
+  if (modalCallback) modalCallback(d);
+});
+document.getElementById('modal').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('modal')) closeModal();
+});
+document.getElementById('edit-modal').addEventListener('click', function(e) {
+  if (e.target === document.getElementById('edit-modal')) closeEditModal();
+});
+
+function openModal(title, label, def, cb) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-label').textContent = label;
+  document.getElementById('modal-date').value = def || today();
+  modalCallback = cb;
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+  modalCallback = null;
+}
+
+// ── Backup ────────────────────────────────────────────────────────────────────
+function exportData() {
+  var ts = new Date().toISOString().slice(0,10);
+  var blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), invoices: invoices }, null, 2)], { type: 'application/json' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'invoice-backup-' + ts + '.json';
+  a.click();
+  URL.revokeObjectURL(a.href);
+  showToast('✓ 已导出');
+}
+function importData(e) {
+  var file = e.target.files[0];
+  if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(ev) {
+    try {
+      var data = JSON.parse(ev.target.result);
+      var arr = data.invoices || data;
+      if (!Array.isArray(arr)) throw new Error('格式错误');
+      if (!confirm('确定导入 ' + arr.length + ' 笔数据？现有数据将被覆盖。')) return;
+      invoices = arr;
+      save();
+      render();
+      showToast('✓ 导入成功');
+    } catch(err) {
+      alert('导入失败：文件格式不正确');
+    }
+    e.target.value = '';
+  };
+  reader.readAsText(file);
+}
+function showToast(msg) {
+  var t = document.getElementById('backup-toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(function() { t.classList.remove('show'); }, 2500);
+}
+
+// ── Tabs ──────────────────────────────────────────────────────────────────────
+function switchTab(t) {
+  activeTab = t;
+  var tabs = document.querySelectorAll('.tab');
+  var names = ['overview','invoices','report'];
+  tabs.forEach(function(el, i) { el.classList.toggle('active', names[i] === t); });
+  document.querySelectorAll('.tab-panel').forEach(function(el) { el.classList.remove('active'); });
+  document.getElementById('tab-' + t).classList.add('active');
+  render();
+}
+
+// ── Form ──────────────────────────────────────────────────────────────────────
+function toggleForm() {
+  var fc  = document.getElementById('form-card');
+  var btn = document.getElementById('toggle-btn');
+  var hidden = fc.style.display === 'none';
+  fc.style.display = hidden ? 'block' : 'none';
+  btn.textContent = hidden ? '✕ 收起' : '＋ 新增 Invoice';
+  if (hidden) resetForm();
+}
+function resetForm() {
+  formIssuer = ''; formClient = '';
+  ['CA','BOAAL','BOAM'].forEach(function(iss) {
+    var el = document.getElementById('itab-' + iss);
+    if (el) el.className = 'issuer-tab';
+  });
+  document.getElementById('form-step2').style.display = 'none';
+  document.getElementById('form-step3').style.display = 'none';
+  document.getElementById('client-btns').innerHTML = '';
+  document.getElementById('contact-info-bar').style.display = 'none';
+  ['f-id','f-amount','f-note'].forEach(function(x) {
+    var el = document.getElementById(x); if (el) el.value = '';
+  });
+  var fd = document.getElementById('f-date'); if (fd) fd.value = today();
+}
+function selectIssuer(iss) {
+  formIssuer = iss; formClient = '';
+  ['CA','BOAAL','BOAM'].forEach(function(i) {
+    document.getElementById('itab-' + i).className = 'issuer-tab' + (i === iss ? ' ' + ISSUER_ACTIVE[i] : '');
+  });
+  var clients = ISSUERS[iss] || [];
+  document.getElementById('client-btns').innerHTML = clients.map(function(cl) {
+    return '<button class="client-btn" id="cbtn-' + cl.replace(/\s/g,'-') + '" onclick="selectClient(\'' + cl + '\')">' + cl + '</button>';
+  }).join('');
+  document.getElementById('contact-info-bar').style.display = 'none';
+  document.getElementById('form-step2').style.display = 'block';
+  document.getElementById('form-step3').style.display = 'none';
+}
+function selectClient(cl) {
+  formClient = cl;
+  var selCls = CLIENT_SELECTED[formIssuer] || '';
+  document.querySelectorAll('.client-btn').forEach(function(b) { b.className = 'client-btn'; });
+  var btn = document.getElementById('cbtn-' + cl.replace(/\s/g,'-'));
+  if (btn) btn.className = 'client-btn ' + selCls;
+  document.getElementById('contact-info-name').textContent = (CLIENT_MAP[cl] || {}).contact || '';
+  document.getElementById('contact-info-bar').style.display = 'flex';
+  document.getElementById('form-step3').style.display = 'block';
+  document.getElementById('f-date').value = today();
+}
+function addInvoice() {
+  var id     = document.getElementById('f-id').value.trim();
+  var amount = parseFloat(document.getElementById('f-amount').value);
+  var date   = document.getElementById('f-date').value;
+  var note   = document.getElementById('f-note').value.trim();
+  if (!formIssuer) { alert('请选择发票公司'); return; }
+  if (!formClient) { alert('请选择客户公司'); return; }
+  if (!id || !amount || !date) { alert('请填写 Invoice 编号、金额和日期'); return; }
+  var info = CLIENT_MAP[formClient] || {};
+  invoices.unshift({ id:id, client:formClient, amount:amount, date:date, note:note,
+    status:'pending', contact:info.contact||'', issuer:formIssuer,
+    receivedDate:null, cashDate:null, createdAt:Date.now() });
+  save();
+  resetForm();
+  document.getElementById('form-card').style.display = 'none';
+  document.getElementById('toggle-btn').textContent = '＋ 新增 Invoice';
+  render();
+}
+
+// ── Invoice actions ───────────────────────────────────────────────────────────
+function markReceived(idx) {
+  openModal('记录收款', '收款日期', today(), function(d) {
+    invoices[idx].status = 'received';
+    invoices[idx].receivedDate = d;
+    save();
+    activeStatus = '待还现金';
+    render();
+  });
+}
+function markCashDone(idx) {
+  openModal('记录还现金', '还现金日期', today(), function(d) {
+    invoices[idx].status = 'done';
+    invoices[idx].cashDate = d;
+    save();
+    activeStatus = '已完成';
+    render();
+  });
+}
+function deleteInvoice(idx) {
+  if (!confirm('确定要删除 ' + invoices[idx].id + '？')) return;
+  invoices.splice(idx, 1); save(); render();
+}
+
+// ── Edit modal ────────────────────────────────────────────────────────────────
+var editIdx = null;
+function openEditModal(idx) {
+  editIdx = idx;
+  var inv = invoices[idx];
+  document.getElementById('e-id').value       = inv.id;
+  document.getElementById('e-amount').value   = inv.amount;
+  document.getElementById('e-date').value     = inv.date;
+  document.getElementById('e-note').value     = inv.note || '';
+  document.getElementById('e-received').value = inv.receivedDate || '';
+  document.getElementById('e-cash').value     = inv.cashDate || '';
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeEditModal() {
+  document.getElementById('edit-modal').classList.remove('open');
+  editIdx = null;
+}
+function saveEdit() {
+  if (editIdx === null) return;
+  var inv     = invoices[editIdx];
+  var newId   = document.getElementById('e-id').value.trim();
+  var newAmt  = parseFloat(document.getElementById('e-amount').value);
+  var newDate = document.getElementById('e-date').value;
+  var newNote = document.getElementById('e-note').value.trim();
+  var newRcvd = document.getElementById('e-received').value || null;
+  var newCash = document.getElementById('e-cash').value || null;
+  if (!newId || !newAmt || !newDate) { alert('Invoice 编号、金额和日期不能空白'); return; }
+  inv.id = newId; inv.amount = newAmt; inv.date = newDate; inv.note = newNote;
+  inv.receivedDate = newRcvd; inv.cashDate = newCash;
+  if (newCash)      inv.status = 'done';
+  else if (newRcvd) inv.status = 'received';
+  else              inv.status = 'pending';
+  save(); closeEditModal(); render();
+}
+
+// ── Render ────────────────────────────────────────────────────────────────────
+function renderOverview() {
+  var pending  = invoices.filter(function(i){ return i.status==='pending'; });
+  var received = invoices.filter(function(i){ return i.status==='received'; });
+  var done     = invoices.filter(function(i){ return i.status==='done'; });
+  document.getElementById('sum-main').innerHTML =
+    '<div class="metric"><div class="metric-label">⏳ 待付款</div>' +
+    '<div class="metric-value v-warn">' + fmt(sumArr(pending)) + '</div>' +
+    '<div class="metric-count">' + pending.length + ' 笔</div></div>' +
+    '<div class="metric"><div class="metric-label">💰 待还现金</div>' +
+    '<div class="metric-value v-info">' + fmt(sumArr(received)) + '</div>' +
+    '<div class="metric-count">' + received.length + ' 笔</div></div>' +
+    '<div class="metric"><div class="metric-label">✅ 已完成</div>' +
+    '<div class="metric-value v-ok">' + fmt(sumArr(done)) + '</div>' +
+    '<div class="metric-count">' + done.length + ' 笔</div></div>';
+
+  function contactCards(filteredInv, elId) {
+    document.getElementById(elId).innerHTML = Object.keys(CONTACTS).map(function(c) {
+      var arr = filteredInv.filter(function(i){ return i.contact===c; });
+      var companies = CONTACTS[c].map(function(cl){ return (CLIENT_MAP[cl].issuer||'') + ' - ' + cl; }).join(' · ');
+      return '<div class="contact-card">' +
+        '<div class="contact-name">' + tag(CONTACT_COLORS[c]||'',c) + ' ' + c + '</div>' +
+        '<div class="contact-amount ' + (sumArr(arr)>0?'v-info':'') + '">' + fmt(sumArr(arr)) + '</div>' +
+        '<div class="contact-count">' + arr.length + ' 笔</div>' +
+        '<div class="contact-companies">' + companies + '</div></div>';
+    }).join('');
+  }
+  contactCards(received, 'contact-cash');
+  contactCards(pending,  'contact-pending');
+}
+
+function renderInvoices() {
+  var statusMap = {'待付款':'pending','待还现金':'received','已完成':'done'};
+  var filtered = invoices.map(function(inv,i){ return Object.assign({}, inv, {_idx:i}); }).filter(function(inv) {
+    var sOk = activeStatus==='全部' || inv.status===statusMap[activeStatus];
+    var cOk = activeContact==='全部对接人' || inv.contact===activeContact;
+    return sOk && cOk;
+  });
+  document.getElementById('filter-status').innerHTML = STATUS_FILTERS.map(function(f) {
+    return '<button class="filter-btn ' + (activeStatus===f?'active':'') + '" onclick="setStatus(\'' + f + '\')">' + f + '</button>';
+  }).join('');
+  document.getElementById('filter-contact').innerHTML = CONTACT_FILTERS.map(function(f) {
+    return '<button class="filter-btn ' + (activeContact===f?'active':'') + '" onclick="setContact(\'' + f + '\')">' + f + '</button>';
+  }).join('');
+  document.getElementById('list-label').textContent =
+    (activeStatus==='全部' && activeContact==='全部对接人')
+      ? '所有 Invoice（' + invoices.length + ' 笔）'
+      : '筛选结果（' + filtered.length + ' 笔）';
+  if (!filtered.length) {
+    document.getElementById('inv-list').innerHTML = '<div class="empty">没有符合条件的记录</div>';
+    return;
+  }
+
+  // Group by month YYYY-MM, sorted descending
+  var groups = {};
+  var groupOrder = [];
+  filtered.forEach(function(inv) {
+    var month = inv.date ? inv.date.slice(0,7) : '未知';
+    if (!groups[month]) { groups[month] = []; groupOrder.push(month); }
+    groups[month].push(inv);
+  });
+  groupOrder.sort(function(a,b){ return b.localeCompare(a); });
+
+  function invCard(inv) {
+    var idx = inv._idx;
+    var isFacelab = inv.client === 'Facelab';
+    var extras =
+      (inv.receivedDate ? '<div class="inv-extra r">🏦 收款：' + inv.receivedDate + '</div>' : '') +
+      (inv.cashDate     ? '<div class="inv-extra c">💵 还现金：' + inv.cashDate + '</div>' : '');
+    var actions =
+      (inv.status==='pending'  ? '<button class="btn btn-info" onclick="markReceived(' + idx + ')">已收款</button>' : '') +
+      (inv.status==='received' ? '<button class="btn btn-info" onclick="markCashDone(' + idx + ')">已还现金</button>' : '') +
+      '<button class="btn" onclick="openEditModal(' + idx + ')" title="编辑">✏️</button>' +
+      '<button class="btn btn-danger" onclick="deleteInvoice(' + idx + ')" title="删除">✕</button>';
+    return '<div class="inv-card' + (isFacelab ? ' inv-facelab' : '') + '"><div class="inv-main">' +
+      '<div class="inv-client">' + inv.client + '</div>' +
+      '<div class="inv-id"' + (isFacelab ? ' style="font-weight:700"' : '') + '>' + inv.id +
+      (inv.note ? ' <span style="font-size:11px;color:var(--text3);font-weight:400">— ' + inv.note + '</span>' : '') + '</div>' +
+      '<div class="inv-meta">' + tag(ISSUER_COLORS[inv.issuer]||'',inv.issuer) + tag(CONTACT_COLORS[inv.contact]||'',inv.contact) +
+      '<span style="color:var(--text3)">' + inv.issuer + ' · ' + inv.date + '</span></div>' +
+      extras + '</div>' +
+      '<div class="inv-right"><div class="inv-amount"' + (isFacelab ? ' style="font-weight:700"' : '') + '>' + fmt(inv.amount) + '</div>' +
+      badge(inv.status) + '<div class="inv-actions">' + actions + '</div></div></div>';
+  }
+
+  var html = '';
+  groupOrder.forEach(function(month) {
+    var parts = month.split('-');
+    var label = parts[0] + ' 年 ' + parseInt(parts[1]) + ' 月';
+    var grp = groups[month];
+    var grpSum = grp.reduce(function(a,b){ return a + Number(b.amount); }, 0);
+    html += '<div class="month-header"><span>' + label + '</span><span class="month-sum">' + fmt(grpSum) + ' · ' + grp.length + ' 笔</span></div>';
+    html += grp.map(invCard).join('');
+  });
+  document.getElementById('inv-list').innerHTML = html;
+}
+
+function renderIssuerBlock(filteredInv, elId) {
+  document.getElementById(elId).innerHTML = Object.keys(ISSUERS).map(function(iss) {
+    var byContact = {};
+    Object.keys(CONTACTS).forEach(function(c){ byContact[c] = 0; });
+    filteredInv.filter(function(i){ return i.issuer===iss; }).forEach(function(i){
+      byContact[i.contact] = (byContact[i.contact]||0) + Number(i.amount);
+    });
+    var total = Object.values(byContact).reduce(function(a,b){ return a+b; }, 0);
+    return '<div class="issuer-card"><div class="issuer-name">' + tag(ISSUER_COLORS[iss]||'',iss) + '</div>' +
+      Object.entries(byContact).map(function(e){
+        return '<div class="issuer-row"><span class="issuer-row-label">' + e[0] + '</span><span>' + fmt(e[1]) + '</span></div>';
+      }).join('') +
+      '<div class="issuer-total"><span>合计</span><span>' + fmt(total) + '</span></div></div>';
+  }).join('');
+}
+
+function renderReport() {
+  renderIssuerBlock(invoices.filter(function(i){ return i.status==='received'; }), 'issuer-cash');
+  renderIssuerBlock(invoices.filter(function(i){ return i.status==='pending'; }),  'issuer-pending');
+  renderIssuerBlock(invoices.filter(function(i){ return i.status==='done'; }),     'issuer-done');
+}
+
+function setStatus(f)  { activeStatus = f;  render(); }
+function setContact(f) { activeContact = f; render(); }
+
+function render() {
+  if (activeTab==='overview') renderOverview();
+  if (activeTab==='invoices') renderInvoices();
+  if (activeTab==='report')   renderReport();
+}
+
+render();
+</script>
+</body>
+</html>
